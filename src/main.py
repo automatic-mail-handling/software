@@ -146,6 +146,24 @@ def pre_menu():
             print(f"\nError: {e}\n")
 
 
+def waiting_for_Button(arduinoSer):
+    buffer = bytearray()
+
+    while True:
+        b = arduinoSer.read(1)
+
+        if not b:
+            continue
+
+        buffer += b
+
+        if len(buffer) > 5:
+            buffer = buffer[-5:]
+
+        if buffer == b"START":
+            return
+
+
 def menu(camera, arduino, cameraSer, arduinoSer):
 
     while True:
@@ -172,10 +190,12 @@ def menu(camera, arduino, cameraSer, arduinoSer):
         try:
             if choice == "0":
                 print("\nStarting program")
-                image = capture_image(camera, cameraSer)
-                text = process_with_tesseract(image)
-                number = ResultProcessor().process_text_extraction_output(text)
-                ArduinoControl.i_like_to_move_it_move_it(arduinoSer, number)
+                while True:
+                    waiting_for_Button(arduinoSer)
+                    image = capture_image(camera, cameraSer)
+                    text = process_with_tesseract(image)
+                    number = ResultProcessor().process_text_extraction_output(text)
+                    ArduinoControl.i_like_to_move_it_move_it(arduinoSer, number)
 
             elif choice == "1":
                 print("\nCapturing image...")
