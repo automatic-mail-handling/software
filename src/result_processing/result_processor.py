@@ -1,8 +1,7 @@
 import re
 
-# TODO: look at changing it out for rapidfuzz, partial ration
 import Levenshtein
-
+from rapidfuzz import fuzz
 
 # https://github.com/zarifaziz/ocr-consensus/blob/main/src/ocr_extraction/consensus_pipeline.py
 # https://www.geeksforgeeks.org/python/introduction-to-python-levenshtein-module/
@@ -25,31 +24,51 @@ class ResultProcessor:
         }
         self.candidate_comparison_storage = {}
 
-    def process_text_extraction_output_debug(self, result):
-        self.candidate_comparison_storage.clear()
-        for current_candidate in self.employees:
-            # using Levenshtein.ratio() instead of instead Levenshtein.jaro-winkler(),
-            # because jaro-winkler emphazises on prefix weighting, but the prefix can get irrelevant in the context of scanning the whole document
-            self.candidate_comparison_storage[current_candidate] = Levenshtein.ratio(
-                result, current_candidate
+    def debug_compare_algorithms(self, result):
+        algorithms = {
+            "Levenshtein Ratio": lambda a, b: Levenshtein.ratio(a, b),
+            "Jaro": lambda a, b: Levenshtein.jaro(a, b),
+            "Jaro-Winkler": lambda a, b: Levenshtein.jaro_winkler(a, b),
+            "RapidFuzz Ratio": lambda a, b: fuzz.ratio(a, b) / 100,
+            "RapidFuzz Partial": lambda a, b: fuzz.partial_ratio(a, b) / 100,
+            "RapidFuzz Token Sort": lambda a, b: fuzz.token_sort_ratio(a, b) / 100,
+            "RapidFuzz WRatio": lambda a, b: fuzz.WRatio(a, b) / 100,
+        }
+
+        print("\n" + "=" * 80)
+        print(f"OCR Result: '{result}'")
+        print("=" * 80)
+
+        for algorithm_name, algorithm in algorithms.items():
+            print(f"\n--- {algorithm_name} ---")
+
+            scores = {
+                candidate: algorithm(result, candidate) for candidate in self.employees
+            }
+
+            sorted_scores = sorted(
+                scores.items(),
+                key=lambda item: item[1],
+                reverse=True,
             )
-        # https://stackoverflow.com/questions/268272/getting-key-with-maximum-value-in-dictionary
-        best_match_name, best_match_score = max(
-            self.candidate_comparison_storage.items(), key=lambda k: k[1]
-        )
-        print(f"The best candidate seems to be: {best_match_name}")
-        print(f"With a similarity of: {best_match_score:.2%}")
+
+            for candidate, score in sorted_scores[:5]:
+                print(f"{score:>6.2%}  {candidate}")
+
+            best_candidate, best_score = sorted_scores[0]
+            print(f"\nBEST -> {best_candidate} ({best_score:.2%})")
 
     def process_text_extraction_output(self, result):
         self.candidate_comparison_storage.clear()
         for current_candidate in self.employees:
-            # using Levenshtein.ratio() instead of instead Levenshtein.jaro-winkler(),
-            # because jaro-winkler emphazises on prefix weighting, but the prefix can get irrelevant in the context of scanning the whole document
-            self.candidate_comparison_storage[current_candidate] = Levenshtein.ratio(
-                result, current_candidate
+            self.candidate_comparison_storage[current_candidate] = (
+                Levenshtein.jaro_winkler(result, current_candidate)
             )
         # https://stackoverflow.com/questions/268272/getting-key-with-maximum-value-in-dictionary
         best_match_name, best_match_score = max(
             self.candidate_comparison_storage.items(), key=lambda k: k[1]
         )
+        print(f"Best match: {best_match_name} ({best_match_score:.2%})")
+        if best_match_score < 0.65:
+            return "11"
         return self.employees[best_match_name]

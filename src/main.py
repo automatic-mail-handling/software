@@ -1,8 +1,8 @@
 import subprocess
 from pathlib import Path
+
 import cv2
 
-from electric import arduino_control
 from electric.camera_control import CameraControl
 from electric.arduino_control import ArduinoControl
 from electric.electronic_connection import ElectronicConnections
@@ -14,8 +14,8 @@ from ocr.tesseract import Tesseract
 from result_processing.result_processor import ResultProcessor
 
 
-def capture_image(camera, ser):
-    image = camera.take_picture(ser)
+def capture_image(camera, camera_connection):
+    image = camera.take_picture(camera_connection)
 
     if image is None:
         raise RuntimeError("Failed to capture image")
@@ -40,9 +40,11 @@ def process_with_tesseract(image):
     )
 
     print("Extracting Text...")
+
     text, confidence, word_data = Tesseract.image_to_text_with_confidence(image)
+
     print("Handing it to Result Matching")
-    print()
+
     return text
 
 
@@ -68,6 +70,7 @@ def process_with_tesseract_big_output(image):
 
     print("Handing it to Result Matching")
     print()
+
     ResultProcessor().process_text_extraction_output(text)
 
 
@@ -89,27 +92,34 @@ def process_with_trocr(image):
 
 
 def open_latest_image():
-    subprocess.run(["xdg-open", str(Path("output_image/image.jpg").resolve())])
+    subprocess.run(
+        [
+            "xdg-open",
+            str(Path("output_image/image.jpg").resolve()),
+        ],
+        check=False,
+    )
 
 
 def pre_menu():
 
-    arduinoSer = None
-    cameraSer = None
+    arduino_connection = None
+    camera_connection = None
 
     while True:
         print("\n========================")
         print("1 - Process printed sample")
-        print("2 - Connect to Eletronics")
+        print("2 - Connect to Electronics")
+        print("3 - Debug result matching")
         print("q - Quit")
-        print("\n========================")
+        print("========================")
 
         choice = input("Select option: ").strip().lower()
+
         try:
             if choice == "1":
                 print("\nLoading sample...")
 
-                # image = cv2.imread("test_images/OCR-Box-Images/self_06.jpg")
                 image = cv2.imread("output_image/history/2026-11-05_12-31-56.jpg")
 
                 if image is None:
@@ -117,28 +127,37 @@ def pre_menu():
                     continue
 
                 process_with_tesseract_big_output(image)
-                # process_with_trocr(image) # TODO: for improvement of general system
 
             elif choice == "2":
-                print("\n Connecting to Eletronics...")
-                eletronicConnector = ElectronicConnections()
-                arduinoSer = eletronicConnector.connect_arduino()
-                cameraSer = eletronicConnector.connect_camera()
-                print(f"Arduino : {arduinoSer.port}")
-                print(f"Camera  : {cameraSer.port}")
+                print("\nConnecting to Electronics...")
+
+                arduino_connection = ElectronicConnections.connect_arduino()
+
+                camera_connection = ElectronicConnections.connect_camera()
+
                 camera = CameraControl()
                 arduino = ArduinoControl()
-                menu(camera, arduino, cameraSer, arduinoSer)
+
+                menu(
+                    camera,
+                    arduino,
+                    camera_connection,
+                    arduino_connection,
+                )
+
+            elif choice == "3":
+                while True:
+                    choice = input("Choose a string to test (q to quit): ").strip()
+
+                    if choice.lower() == "q":
+                        break
+
+                    ResultProcessor().debug_compare_algorithms(choice)
 
             elif choice == "q":
                 print("Exiting...")
-
-                if arduinoSer:
-                    arduinoSer.close()
-                if cameraSer:
-                    cameraSer.close()
-
                 break
+
             else:
                 print("Invalid option.")
 
@@ -146,41 +165,32 @@ def pre_menu():
             print(f"\nError: {e}\n")
 
 
-def waiting_for_Button(arduinoSer):
-    buffer = bytearray()
-
-    while True:
-        b = arduinoSer.read(1)
-
-        if not b:
-            continue
-
-        buffer += b
-
-        if len(buffer) > 5:
-            buffer = buffer[-5:]
-
-        if buffer == b"START":
-            return
-
-
-def menu(camera, arduino, cameraSer, arduinoSer):
+def menu(
+    camera,
+    arduino,
+    camera_connection,
+    arduino_connection,
+):
 
     while True:
         print("\n========================")
         print("-- Run the whole process")
-        print("0 - For Running the whole program")
+        print("0 - Run full system")
         print()
+
         print("-- Camera Debugging --")
         print("1 - Take image and show")
         print()
-        print("-- Processing Debugging --")
+
+        print("-- OCR Debugging --")
         print("2 - Take image and process with Tesseract")
         print("3 - Take image and process with TrOCR")
         print("4 - Process printed sample")
         print()
-        print("-- Eletronic Debugging --")
+
+        print("-- Electronics Debugging --")
         print("5 - Test Arduino control")
+        print()
 
         print("q - Quit")
         print("========================")
@@ -190,32 +200,61 @@ def menu(camera, arduino, cameraSer, arduinoSer):
         try:
             if choice == "0":
                 print("\nStarting program")
+
                 while True:
-                    waiting_for_Button(arduinoSer)
-                    image = capture_image(camera, cameraSer)
+                    print("Waiting for START button...")
+
+                    arduino_connection.wait_for_header(
+                        b"START",
+                    )
+
+                    image = capture_image(
+                        camera,
+                        camera_connection,
+                    )
+
                     text = process_with_tesseract(image)
-                    number = ResultProcessor().process_text_extraction_output(text)
-                    ArduinoControl.i_like_to_move_it_move_it(arduinoSer, number)
+
+                    compartment = ResultProcessor().process_text_extraction_output(text)
+
+                    ArduinoControl.i_like_to_move_it_move_it(
+                        arduino_connection,
+                        compartment,
+                    )
 
             elif choice == "1":
                 print("\nCapturing image...")
-                capture_image(camera, cameraSer)
+
+                capture_image(
+                    camera,
+                    camera_connection,
+                )
+
                 open_latest_image()
 
             elif choice == "2":
                 print("\nCapturing image...")
-                image = capture_image(camera, cameraSer)
+
+                image = capture_image(
+                    camera,
+                    camera_connection,
+                )
+
                 process_with_tesseract_big_output(image)
 
             elif choice == "3":
                 print("\nCapturing image...")
-                image = capture_image(camera, cameraSer)
+
+                image = capture_image(
+                    camera,
+                    camera_connection,
+                )
+
                 process_with_trocr(image)
 
             elif choice == "4":
                 print("\nLoading sample...")
 
-                # image = cv2.imread("test_images/OCR-Box-Images/self_06.jpg")
                 image = cv2.imread("output_image/history/2026-11-05_12-31-56.jpg")
 
                 if image is None:
@@ -223,21 +262,29 @@ def menu(camera, arduino, cameraSer, arduinoSer):
                     continue
 
                 process_with_tesseract_big_output(image)
-                # process_with_trocr(image) # TODO: for improvement of general system
 
             elif choice == "5":
-                print("testing arduino_control...")
-                while ElectronicConnections.health_check(arduinoSer):
-                    choice = input("Choose a Compartment to Test: ").strip().lower()
-                    ArduinoControl.i_like_to_move_it_move_it(arduinoSer, choice)
+                print("Testing Arduino control...")
+
+                while arduino_connection.health_check():
+                    compartment = input("Compartment (q to quit): ").strip()
+
+                    if compartment.lower() == "q":
+                        break
+
+                    ArduinoControl.i_like_to_move_it_move_it(
+                        arduino_connection,
+                        compartment,
+                    )
 
             elif choice == "q":
                 print("Exiting...")
 
-                if arduinoSer:
-                    arduinoSer.close()
-                if cameraSer:
-                    cameraSer.close()
+                if arduino_connection:
+                    arduino_connection.disconnect()
+
+                if camera_connection:
+                    camera_connection.disconnect()
 
                 break
 

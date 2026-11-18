@@ -1,95 +1,40 @@
-import time
-import serial
 from serial.tools import list_ports
+from electric.serial_connection import SerialConnection
 
 
 class ElectronicConnections:
-    CAMERA_BAUDRATE = 115200
-    ARDUINO_BAUDRATE = 9600
-
-    @staticmethod
-    def find_serial_device(identifier: str):
-        """
-        Search connected serial devices by description.
-
-        Examples:
-            find_serial_device("CP210")
-            find_serial_device("Arduino")
-        """
-        for port in list_ports.comports():
-            if identifier.lower() in port.description.lower():
-                return port.device
-
-        return None
+    BAUDRATE = 115200
 
     @staticmethod
     def connect_camera():
-        print("Waiting for camera...")
+        print("Searching for camera...")
 
-        while True:
-            device = ElectronicConnections.find_serial_device("CP210")
+        for port in list_ports.comports():
+            if port.vid == 0x1A86 and port.pid == 0x7523:
+                print(f"Camera found on {port.device}")
 
-            if device:
-                try:
-                    ser = serial.Serial(
-                        device,
-                        ElectronicConnections.CAMERA_BAUDRATE,
-                        timeout=1,
-                    )
+                connection = SerialConnection(
+                    port.device,
+                    ElectronicConnections.BAUDRATE,
+                )
 
-                    ser.reset_input_buffer()
+                return connection.connect()
 
-                    print(f"Camera connected on {device}")
-                    return ser
-
-                except serial.SerialException as e:
-                    print(f"Failed to connect: {e}")
-
-            time.sleep(1)
+        raise RuntimeError("Camera not found")
 
     @staticmethod
     def connect_arduino():
-        print("Waiting for Arduino...")
+        print("Searching for Arduino...")
 
-        while True:
-            device = ElectronicConnections.find_serial_device("Arduino")
+        for port in list_ports.comports():
+            if port.manufacturer and "arduino" in port.manufacturer.lower():
+                print(f"Arduino found on {port.device}")
 
-            if device:
-                try:
-                    ser = serial.Serial(
-                        device,
-                        ElectronicConnections.ARDUINO_BAUDRATE,
-                        timeout=1,
-                    )
+                connection = SerialConnection(
+                    port.device,
+                    ElectronicConnections.BAUDRATE,
+                )
 
-                    ser.reset_input_buffer()
+                return connection.connect()
 
-                    print(f"Arduino connected on {device}")
-                    return ser
-
-                except serial.SerialException as e:
-                    print(f"Failed to connect: {e}")
-
-            time.sleep(1)
-
-    @staticmethod
-    def health_check(ser):
-        """
-        Basic health check.
-        """
-        if ser is None:
-            return False
-
-        try:
-            return ser.is_open
-
-        except serial.SerialException:
-            return False
-
-    @staticmethod
-    def reconnect_camera(current_connection):
-        if ElectronicConnections.health_check(current_connection):
-            return current_connection
-
-        print("Camera disconnected. Reconnecting...")
-        return ElectronicConnections.connect_camera()
+        raise RuntimeError("Arduino not found")
