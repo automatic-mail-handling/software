@@ -23,16 +23,7 @@ def capture_image(camera, camera_connection):
     return image
 
 
-def preprocess_image(image):
-    # image = PictureProcessor.crop_to_text(image)
-    image = PictureProcessor.cv2_to_pil(image)
-    # image = PictureProcessor.apply_filters(image)
-
-    return image
-
-
 def process_with_tesseract(image):
-    image = preprocess_image(image)
 
     PictureProcessor.save_debug(
         image,
@@ -49,7 +40,6 @@ def process_with_tesseract(image):
 
 
 def process_with_tesseract_big_output(image):
-    image = preprocess_image(image)
 
     PictureProcessor.save_debug(
         image,
@@ -77,18 +67,13 @@ def process_with_tesseract_big_output(image):
 def process_with_trocr(image):
     from ocr.trocr import TrOCR
 
-    image = preprocess_image(image)
-
     PictureProcessor.save_debug(
         image,
         "trocr_debug.png",
     )
 
     text = TrOCR.image_to_text(image)
-
-    print("\n--- TrOCR Result ---")
-    print(repr(text))
-    print("--------------------\n")
+    return text
 
 
 def open_latest_image():
@@ -111,6 +96,7 @@ def pre_menu():
         print("1 - Process printed sample")
         print("2 - Connect to Electronics")
         print("3 - Debug result matching")
+        print("4 - Text contours")
         print("q - Quit")
         print("========================")
 
@@ -153,6 +139,21 @@ def pre_menu():
                         break
 
                     ResultProcessor().debug_compare_algorithms(choice)
+
+            elif choice == "4":
+                envelope = PictureProcessor.crop_to_envelope(
+                    # "test_images/10 random aresses PNG/page-6.png"
+                    # "test_images/handwriting_sample.jpg"
+                    "test_images/generated_pi_address.png"
+                )
+                mask = PictureProcessor.create_text_mask(envelope)
+                contours = PictureProcessor.find_text_contours(mask)
+                crops = PictureProcessor.crop_contours(envelope, contours)
+                texts = []
+                print()
+                for crop in crops:
+                    texts.append(process_with_trocr(crop))
+                ResultProcessor().process_crops(texts)
 
             elif choice == "q":
                 print("Exiting...")

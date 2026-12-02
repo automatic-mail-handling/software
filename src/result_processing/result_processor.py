@@ -58,6 +58,37 @@ class ResultProcessor:
             best_candidate, best_score = sorted_scores[0]
             print(f"\nBEST -> {best_candidate} ({best_score:.2%})")
 
+    def process_crops(self, results):
+
+        best_employee = None
+        best_similarity = 0.0
+
+        for result in results:
+            self.candidate_comparison_storage.clear()
+            for current_candidate in self.employees:
+                self.candidate_comparison_storage[current_candidate] = (
+                    Levenshtein.jaro_winkler(
+                        result.lower().strip(), current_candidate.lower().strip()
+                    )
+                )
+
+            best_match_name, best_match_score = max(
+                self.candidate_comparison_storage.items(), key=lambda k: k[1]
+            )
+
+            print(f"{result} -> {best_match_name} ({best_match_score:.2%})")
+
+            if best_match_score > best_similarity:
+                best_similarity = best_match_score
+                best_employee = best_match_name
+
+        print(f"\nBEST OVERALL: {best_employee} ({best_similarity:.2%})")
+
+        if best_similarity < 0.65:
+            return "11"
+
+        return self.employees[best_employee]
+
     def process_text_extraction_output(self, result):
         self.candidate_comparison_storage.clear()
         for current_candidate in self.employees:
