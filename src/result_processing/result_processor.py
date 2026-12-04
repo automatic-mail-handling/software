@@ -58,7 +58,7 @@ class ResultProcessor:
             best_candidate, best_score = sorted_scores[0]
             print(f"\nBEST -> {best_candidate} ({best_score:.2%})")
 
-    def process_crops(self, results):
+    def process_multiple_strings(self, results):
 
         best_employee = None
         best_similarity = 0.0
@@ -89,7 +89,7 @@ class ResultProcessor:
 
         return self.employees[best_employee]
 
-    def process_text_extraction_output(self, result):
+    def process_single_string(self, result):
         self.candidate_comparison_storage.clear()
         for current_candidate in self.employees:
             self.candidate_comparison_storage[current_candidate] = (

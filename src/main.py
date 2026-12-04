@@ -3,14 +3,11 @@ from pathlib import Path
 
 import cv2
 
-from electric.camera_control import CameraControl
 from electric.arduino_control import ArduinoControl
+from electric.camera_control import CameraControl
 from electric.electronic_connection import ElectronicConnections
-
 from image_processing.picture_processor import PictureProcessor
-
 from ocr.tesseract import Tesseract
-
 from result_processing.result_processor import ResultProcessor
 
 
@@ -153,7 +150,7 @@ def pre_menu():
                 print()
                 for crop in crops:
                     texts.append(process_with_trocr(crop))
-                ResultProcessor().process_crops(texts)
+                ResultProcessor().process_multiple_strings(texts)
 
             elif choice == "q":
                 print("Exiting...")
@@ -186,11 +183,10 @@ def menu(
         print("-- OCR Debugging --")
         print("2 - Take image and process with Tesseract")
         print("3 - Take image and process with TrOCR")
-        print("4 - Process printed sample")
         print()
 
         print("-- Electronics Debugging --")
-        print("5 - Test Arduino control")
+        print("4 - Test Arduino control")
         print()
 
         print("q - Quit")
@@ -252,19 +248,7 @@ def menu(
                 )
 
                 process_with_trocr(image)
-
             elif choice == "4":
-                print("\nLoading sample...")
-
-                image = cv2.imread("output_image/history/2026-11-05_12-31-56.jpg")
-
-                if image is None:
-                    print("Could not load image.")
-                    continue
-
-                process_with_tesseract_big_output(image)
-
-            elif choice == "5":
                 print("Testing Arduino control...")
 
                 while arduino_connection.health_check():

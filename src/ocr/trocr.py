@@ -8,8 +8,10 @@ from image_processing.picture_processor import PictureProcessor
 
 class TrOCR:
     logging.set_verbosity_error()
-    processor = TrOCRProcessor.from_pretrained("microsoft/trocr-base-printed")
-    model = VisionEncoderDecoderModel.from_pretrained("microsoft/trocr-base-printed")
+    processor = TrOCRProcessor.from_pretrained("microsoft/trocr-large-handwritten")
+    model = VisionEncoderDecoderModel.from_pretrained(
+        "microsoft/trocr-large-handwritten"
+    )
 
     @staticmethod
     def image_to_text(image):
