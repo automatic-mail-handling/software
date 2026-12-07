@@ -84,7 +84,7 @@ class ResultProcessor:
 
         print(f"\nBEST OVERALL: {best_employee} ({best_similarity:.2%})")
 
-        if best_similarity < 0.65:
+        if best_similarity < 0.90:
             return "11"
 
         return self.employees[best_employee]

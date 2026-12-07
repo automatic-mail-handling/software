@@ -209,10 +209,17 @@ def menu(
                         camera,
                         camera_connection,
                     )
+                    mask = PictureProcessor.create_text_mask(image)
+                    contours = PictureProcessor.find_text_contours(mask)
+                    crops = PictureProcessor.crop_contours(image, contours)
+                    texts = []
+                    print()
+                    for crop in crops:
+                        texts.append(process_with_trocr(crop))
+                    ResultProcessor().process_multiple_strings(texts)
+                    text = process_with_trocr(image)
 
-                    text = process_with_tesseract(image)
-
-                    compartment = ResultProcessor().process_text_extraction_output(text)
+                    compartment = ResultProcessor().process_multiple_strings(text)
 
                     ArduinoControl.i_like_to_move_it_move_it(
                         arduino_connection,

@@ -87,12 +87,11 @@ class PictureProcessor:
         return ink_pixels / total_pixels > 0.01
 
     @staticmethod
-    def crop_to_envelope(image_path):
-        img = cv2.imread(image_path)
+    def crop_to_envelope(img):
 
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 
-        _, thresh = cv2.threshold(gray, 180, 255, cv2.THRESH_BINARY)
+        _, thresh = cv2.threshold(gray, 190, 255, cv2.THRESH_BINARY)
 
         contours, _ = cv2.findContours(
             thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
