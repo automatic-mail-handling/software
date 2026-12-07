@@ -266,7 +266,7 @@ def menu(
             elif choice == "5":
                 print("Testing Arduino control...")
 
-                while arduino_connection.health_check():
+                while True:
                     compartment = input("Compartment (q to quit): ").strip()
 
                     if compartment.lower() == "q":

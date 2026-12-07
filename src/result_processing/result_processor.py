@@ -11,12 +11,12 @@ from rapidfuzz import fuzz
 class ResultProcessor:
     def __init__(self):
         self.employees = {
-            "Mikael Omlid": 1,
+            "Floris Hoogstijn": 1,
             "Marco Illein": 2,
             "Sebastian Gunther": 3,
             "Wiebe de Rijk": 4,
             "Jordi Torrecillas": 5,
-            "Floris Hoogstijn": 6,
+            "Mikael Omlid": 6,
             "Tom Muir": 7,
             "Tengel Aas Sandtro": 8,
             "Albert Einstein": 9,
