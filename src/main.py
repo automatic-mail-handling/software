@@ -208,14 +208,20 @@ def menu(
                         b"START",
                     )
 
-                    image = capture_image(
-                        camera,
-                        camera_connection,
-                    )
+                    for attempt in range(3):
+                        text = retake_and_process(camera, camera_connection)
 
-                    text = process_with_tesseract(image)
+                        compartment = ResultProcessor().process_text_extraction_output(
+                            text
+                        )
 
-                    compartment = ResultProcessor().process_text_extraction_output(text)
+                        if compartment != "11":
+                            break
+
+                        print(f"Match failed. Retrying ({attempt + 1}/3)...")
+                    else:
+                        print("Failed after 3 attempts.")
+                        compartment = "11"
 
                     ArduinoControl.i_like_to_move_it_move_it(
                         arduino_connection,
@@ -298,6 +304,16 @@ def menu(
 def main():
     print("\nStarting process...\n")
     pre_menu()
+
+
+def retake_and_process(camera, camera_connection):
+    image = capture_image(
+        camera,
+        camera_connection,
+    )
+
+    text = process_with_tesseract(image)
+    return text
 
 
 if __name__ == "__main__":

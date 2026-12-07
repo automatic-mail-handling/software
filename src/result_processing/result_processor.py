@@ -59,6 +59,14 @@ class ResultProcessor:
             print(f"\nBEST -> {best_candidate} ({best_score:.2%})")
 
     def process_text_extraction_output(self, result):
+        print("\n--- OCR Result ---")
+        print(f"'{result}'")
+        print("------------------")
+
+        if not result or not result.strip():
+            print("ERROR: OCR did not return any text.")
+            return "11"
+
         self.candidate_comparison_storage.clear()
         for current_candidate in self.employees:
             self.candidate_comparison_storage[current_candidate] = (
@@ -68,7 +76,11 @@ class ResultProcessor:
         best_match_name, best_match_score = max(
             self.candidate_comparison_storage.items(), key=lambda k: k[1]
         )
-        print(f"Best match: {best_match_name} ({best_match_score:.2%})")
+        print(f"Best match: {best_match_name} ({best_match_score:.2%} confidence)")
+
         if best_match_score < 0.65:
+            print(f"ERROR: Confidence too low ({best_match_score:.2%} < 65.00%)")
             return "11"
+
+        print(f"Accepted match: {best_match_name}")
         return self.employees[best_match_name]
