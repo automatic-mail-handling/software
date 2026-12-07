@@ -59,6 +59,7 @@ class ResultProcessor:
             print(f"\nBEST -> {best_candidate} ({best_score:.2%})")
 
     def process_text_extraction_output(self, result):
+
         print("\n--- OCR Result ---")
         print(f"'{result}'")
         print("------------------")
